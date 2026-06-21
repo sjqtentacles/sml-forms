@@ -1,0 +1,6 @@
+package github.com/sjqtentacles/sml-forms
+
+require {
+  github.com/sjqtentacles/sml-uri
+  github.com/sjqtentacles/sml-json
+}
