@@ -72,7 +72,13 @@ make test-poly   # Poly/ML
 make all-tests   # both
 ```
 
-**24 deterministic checks**, green under both compilers.
+**25 deterministic checks**, green under both compilers.
+
+JSON integer fields are carried by `sml-json` as arbitrary-precision
+`IntInf.int`, so a large value (e.g. a millisecond timestamp past 2^31)
+stringifies losslessly and identically under **MLton** (fixed-width default
+`int`, 32-bit) and **Poly/ML** (fixed-width `int`, 63-bit) instead of
+overflowing MLton's `int`.
 
 ## Installation
 
@@ -93,7 +99,7 @@ lib/github.com/sjqtentacles/
     forms.{sig,sml}    validation applicative + field readers
     sources.mlb sml-forms.mlb
   sml-uri/ sml-json/ sml-parsec/   vendored dependencies (committed)
-test/                  Harness suite (24 checks)
+test/                  Harness suite (25 checks)
 ```
 
 ## License

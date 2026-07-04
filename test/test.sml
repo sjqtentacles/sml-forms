@@ -71,6 +71,20 @@ struct
       val () = section "and2 partial failure keeps the one error"
       val r4 = and2 (string good "name", int bad "age")
       val () = checkInt "one error" (1, List.length (errors r4))
+
+      val () = section "JSON large integer"
+      (* 1700000000000 (a ms timestamp) exceeds 2^31, so it would overflow
+       * MLton's fixed-width default `int`. sml-json now carries JInt as
+       * arbitrary-precision IntInf, and fromJson stringifies via
+       * IntInf.toString, so a large integer field survives losslessly and
+       * identically under MLton and Poly/ML. *)
+      val SOME bigJson =
+        (case Json.parseJson "{\"ts\":1700000000000}" of
+             CharParsec.Ok j => SOME j
+           | CharParsec.Err _ => NONE)
+      val bigSrc = fromJson bigJson
+      val () = checkBool "json large int stringified"
+                 (true, bigSrc "ts" = SOME "1700000000000")
     in
       ()
     end
