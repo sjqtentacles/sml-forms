@@ -47,7 +47,7 @@ val and3 : ...
 val and4 : ...
 ```
 
-## Example
+## API example
 
 ```sml
 type signup = { name : string, age : int, admin : bool }
@@ -62,6 +62,24 @@ val Forms.Valid record = decodeSignup (Forms.fromUrlEncoded "name=grace&age=45&a
 (* on bad input, every error is collected *)
 val Forms.Invalid errs = decodeSignup (Forms.fromPairs [("age","NaN")])
 (* errs covers name (required), age (not an integer), admin (required) *)
+```
+
+## Example
+
+`make example` builds and runs [`examples/demo.sml`](examples/demo.sml), which
+decodes the same `name`/`age`/`subscribed` record from key/value pairs, a
+urlencoded query string, and a JSON object, showing accumulated field errors
+and the `optional`/`default` readers (output is byte-identical under MLton
+and Poly/ML):
+
+```
+Forms demo
+pairs (valid)      : valid    name=Alice age=30 subscribed=true
+pairs (missing+bad): invalid  age: must be an integer; subscribed: is required
+urlencoded (valid) : valid    name=Carol age=25 subscribed=true
+json (valid)       : valid    name=Dana age=41 subscribed=false
+optional missing nickname -> NONE
+default missing country   -> US
 ```
 
 ## Build
