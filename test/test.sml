@@ -85,6 +85,19 @@ struct
       val bigSrc = fromJson bigJson
       val () = checkBool "json large int stringified"
                  (true, bigSrc "ts" = SOME "1700000000000")
+
+      val () = section "JSON real"
+      (* Stringified via a deterministic fixed-decimal formatter, not
+       * Real.toString (which MLton and Poly/ML render differently). *)
+      val SOME realJson =
+        (case Json.parseJson "{\"score\":3.5,\"tiny\":0.001}" of
+             CharParsec.Ok j => SOME j
+           | CharParsec.Err _ => NONE)
+      val realSrc = fromJson realJson
+      val () = checkBool "json real stringified"
+                 (true, realSrc "score" = SOME "3.5")
+      val () = checkBool "json small real stringified"
+                 (true, realSrc "tiny" = SOME "0.001")
     in
       ()
     end
