@@ -126,6 +126,13 @@ struct
                  , ("1.0000000000000002", "1.0000000000000002")
                  , ("0.00012345678901234567", "0.00012345678901234567") ]
 
+      (* Poly/ML 5.9.2 reads these decimals as half their value. *)
+      val () = section "JSON reals that are powers of two"
+      fun realX r = Option.getOpt (fromJson (Json.JObj [("x", Json.JReal r)]) "x", "NONE")
+      val () = checkString "2^-52" ("2.220446049250313e-16", realX (Math.pow (2.0, ~52.0)))
+      val () = checkString "2^63" ("9223372036854775808", realX (Math.pow (2.0, 63.0)))
+      val () = checkString "-2^63" ("-9223372036854775808", realX (~ (Math.pow (2.0, 63.0))))
+
       val () = section "blank values"
       val rawBlank = fromUrlEncoded "name=&nick=+%09&age=3"
       val blank = blankAsMissing rawBlank
