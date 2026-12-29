@@ -13,15 +13,21 @@ struct
 
   fun fromUrlEncoded s = fromPairs (Query.parse s)
 
+  fun blankAsMissing (src : source) name =
+    case src name of
+        SOME v => if CharVector.all Char.isSpace v then NONE else SOME v
+      | NONE => NONE
+
   (* Deterministic real formatting: Real.toString differs between MLton and
      Poly/ML (e.g. "30" vs "30.0"). Searches Real.fmt FIX(0), FIX(1), ... for
      the first fixed-decimal rendering that reparses to the same real
-     (Real.fmt is byte-identical across both compilers); falls back to
-     scientific notation past 15 fixed digits. *)
+     (Real.fmt is byte-identical across both compilers). Past 15 decimals it
+     takes the shortest scientific rendering that reparses equal and writes it
+     as JSON would: `0.30000000000000004`, or `1e-20` below 1e-6. *)
   fun fmtRealDet (r : real) : string =
     if Real.isNan r then "nan"
     else if Real.== (r, Real.posInf) then "inf"
-    else if Real.== (r, Real.negInf) then "~inf"
+    else if Real.== (r, Real.negInf) then "-inf"
     else
       let
         val neg = r < 0.0
@@ -34,11 +40,33 @@ struct
                    SOME a' => if Real.== (a', a) then SOME s else tryDigits (n + 1)
                  | NONE => tryDigits (n + 1)
             end
+        fun shortestSci n =
+          let val s = Real.fmt (StringCvt.SCI (SOME n)) a
+          in
+            if n >= 16 then (n, s)
+            else case Real.fromString s of
+                     SOME a' => if Real.== (a', a) then (n, s) else shortestSci (n + 1)
+                   | NONE => shortestSci (n + 1)
+          end
+        fun scientific () =
+          let
+            val (n, s) = shortestSci 0
+            val (m, e) = Substring.splitl (fn c => c <> #"E") (Substring.full s)
+            val exp = Option.getOpt (Int.fromString (Substring.string (Substring.triml 1 e)), 0)
+          in
+            if exp >= ~6 then Real.fmt (StringCvt.FIX (SOME (n - exp))) a
+            else Substring.string m ^ "e-" ^ Int.toString (Int.abs exp)
+          end
         val body =
           case tryDigits 0 of
               SOME s => s
-            | NONE => Real.fmt (StringCvt.SCI (SOME 16)) a
-      in if neg then "~" ^ body else body end
+            | NONE => scientific ()
+      in if neg then "-" ^ body else body end
+
+  (* JInt is IntInf.int (arbitrary precision). The minus sign is `-` as in
+     the JSON text, not SML's `~`. *)
+  fun intToString i =
+    if i < 0 then "-" ^ IntInf.toString (~ i) else IntInf.toString i
 
   fun fromJson json =
     let
@@ -49,7 +77,7 @@ struct
       fun valueToString v =
         case v of
             Json.JStr s => SOME s
-          | Json.JInt i => SOME (IntInf.toString i)  (* JInt is IntInf.int (arbitrary precision) *)
+          | Json.JInt i => SOME (intToString i)
           | Json.JReal r => SOME (fmtRealDet r)
           | Json.JBool b => SOME (Bool.toString b)
           | _ => NONE

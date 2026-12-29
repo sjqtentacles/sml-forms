@@ -98,6 +98,53 @@ struct
                  (true, realSrc "score" = SOME "3.5")
       val () = checkBool "json small real stringified"
                  (true, realSrc "tiny" = SOME "0.001")
+
+      val () = section "JSON negative numbers"
+      fun jsonX text =
+        case Json.parseJson ("{\"x\":" ^ text ^ "}") of
+            CharParsec.Ok j => fromJson j
+          | CharParsec.Err _ => (fn _ => SOME "parse error")
+      fun checkX (text, expected) =
+        checkString ("json " ^ text)
+          (expected, Option.getOpt (jsonX text "x", "NONE"))
+      val () = checkBool "int reads -5" (true, int (jsonX "-5") "x" = Valid ~5)
+      val () = checkBool "int reads the smallest 32-bit value"
+                 (true, isValid (int (jsonX "-2147483648") "x"))
+      val () = List.app checkX
+                 [ ("-5", "-5"), ("-1700000000000", "-1700000000000")
+                 , ("-1.5", "-1.5"), ("0", "0"), ("-0.0", "0") ]
+
+      val () = section "JSON reals past 15 decimals"
+      val () = List.app checkX
+                 [ ("1e-15", "0.000000000000001")
+                 , ("1e-16", "1e-16")
+                 , ("1e-20", "1e-20")
+                 , ("-1e-20", "-1e-20")
+                 , ("4.35e-18", "4.35e-18")
+                 , ("5e-324", "5e-324")
+                 , ("0.30000000000000004", "0.30000000000000004")
+                 , ("1.0000000000000002", "1.0000000000000002")
+                 , ("0.00012345678901234567", "0.00012345678901234567") ]
+
+      val () = section "blank values"
+      val rawBlank = fromUrlEncoded "name=&nick=+%09&age=3"
+      val blank = blankAsMissing rawBlank
+      val () = checkBool "an empty value is present by default"
+                 (true, string rawBlank "name" = Valid "")
+      val () = checkBool "blankAsMissing: empty is required"
+                 (true, string blank "name"
+                        = Invalid [{ field = "name", message = "is required" }])
+      val () = checkBool "blankAsMissing: whitespace is required"
+                 (true, not (isValid (string blank "nick")))
+      val () = checkBool "blankAsMissing: optional gives NONE"
+                 (true, optional blank "name" = Valid NONE)
+      val () = checkBool "blankAsMissing: default applies"
+                 (true, default "US" blank "name" = Valid "US")
+      val () = checkBool "blankAsMissing: other values unchanged"
+                 (true, blank "age" = SOME "3"
+                        andalso blankAsMissing (fromPairs [("a", " b ")]) "a" = SOME " b ")
+      val () = checkBool "blankAsMissing: absent stays absent"
+                 (true, blank "zip" = NONE)
     in
       ()
     end

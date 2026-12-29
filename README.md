@@ -34,6 +34,7 @@ type source = string -> string option
 val fromPairs      : (string * string) list -> source
 val fromUrlEncoded : string -> source
 val fromJson       : Json.json -> source
+val blankAsMissing : source -> source      (* "" and whitespace -> absent *)
 
 val string   : source -> string -> string validation
 val int      : source -> string -> int validation       (* strict *)
@@ -64,6 +65,11 @@ val Forms.Invalid errs = decodeSignup (Forms.fromPairs [("age","NaN")])
 (* errs covers name (required), age (not an integer), admin (required) *)
 ```
 
+`string` only requires the field to be present, and a browser submits an
+untouched text input as `name=`. To reject blanks (and have `optional` and
+`default` treat them as absent), wrap the source:
+`Forms.blankAsMissing (Forms.fromUrlEncoded body)`.
+
 ## Example
 
 `make example` builds and runs [`examples/demo.sml`](examples/demo.sml), which
@@ -90,7 +96,7 @@ make test-poly   # Poly/ML
 make all-tests   # both
 ```
 
-**25 deterministic checks**, green under both compilers.
+**50 deterministic checks**, green under both compilers.
 
 JSON integer fields are carried by `sml-json` as arbitrary-precision
 `IntInf.int`, so a large value (e.g. a millisecond timestamp past 2^31)
@@ -117,7 +123,7 @@ lib/github.com/sjqtentacles/
     forms.{sig,sml}    validation applicative + field readers
     sources.mlb sml-forms.mlb
   sml-uri/ sml-json/ sml-parsec/   vendored dependencies (committed)
-test/                  Harness suite (25 checks)
+test/                  Harness suite (50 checks)
 ```
 
 ## License
